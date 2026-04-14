@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MBSV Election Dashboard</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&family=Playfair+Display:wght@500;600;700;800&display=swap');
+:root{--R:#243f82;--RL:#2f52a4;--G:#ee9009;--GL:#f5a623;--OK:#2E7D32;--BAD:#c2002a;--BG:#F7F5F2;--C:#FFF;--T1:#1A1A1A;--T2:#4A4A5A;--T3:#8A8A98;--BD:#DDD8D2;--FD:'Playfair Display',Georgia,serif;--FB:'DM Sans',sans-serif}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{min-height:100vh;font-family:var(--FB);background:var(--BG);color:var(--T1)}
+.top{background:var(--R);color:#fff;padding:14px 32px;display:flex;align-items:center;justify-content:space-between;border-bottom:3px solid var(--G)}
+.top h1{font-family:var(--FD);font-size:20px;font-weight:600}
+.top .right{display:flex;align-items:center;gap:16px}
+.st{padding:5px 14px;border-radius:20px;font-size:12px;font-weight:600}
+.st.op{background:rgba(46,125,50,.2);border:1px solid rgba(46,125,50,.3);color:#81C784}
+.st.cl{background:rgba(194,0,42,.2);border:1px solid rgba(194,0,42,.3);color:#EF9A9A}
+.live{font-size:11px;color:rgba(255,255,255,.4);display:flex;align-items:center;gap:6px}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+.dot{width:8px;height:8px;border-radius:50%;background:#4CAF50;animation:pulse 1.5s ease infinite}
+.main{max-width:1100px;margin:0 auto;padding:28px 32px}
+.big{text-align:center;padding:20px 0 10px}
+.big .num{font-family:var(--FD);font-size:88px;font-weight:800;color:var(--R);line-height:1;transition:transform .3s}
+.big .lbl{font-size:14px;color:var(--T2);margin-top:8px;text-transform:uppercase;letter-spacing:1px;font-weight:500}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:28px}
+.scard{background:var(--C);border:1px solid var(--BD);border-radius:14px;padding:20px 24px;text-align:center}
+.scard .n{font-family:var(--FD);font-size:42px;font-weight:800;line-height:1.1}
+.scard .n.c1{color:var(--R)}.scard .n.c2{color:var(--G)}.scard .n.c3{color:var(--OK)}.scard .n.c4{color:var(--BAD)}
+.scard .l{font-size:12px;color:var(--T2);margin-top:4px;font-weight:500;text-transform:uppercase;letter-spacing:.5px}
+.panels{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.panel{background:var(--C);border:1px solid var(--BD);border-radius:14px;padding:24px}
+.panel h3{font-family:var(--FD);font-size:17px;font-weight:600;margin-bottom:16px;color:var(--R)}
+.hidden{text-align:center;padding:40px 20px;color:var(--T3)}
+.hidden .lock{font-size:48px;margin-bottom:12px}
+.hidden p{font-size:14px}
+.reveal{background:var(--R);color:#fff;padding:10px 28px;border:none;border-radius:30px;font-family:var(--FB);font-size:14px;font-weight:600;cursor:pointer;margin-top:12px}
+.reveal:hover{background:var(--RL)}
+.bRow{margin-bottom:12px}
+.bHd{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}
+.bHd b{font-size:14px}
+.bHd span{font-size:13px;color:var(--T2)}
+.bTk{height:28px;background:#F0EEEC;border-radius:6px;overflow:hidden}
+.bFl{height:100%;border-radius:6px;transition:width .8s ease;display:flex;align-items:center;padding-left:10px;font-size:11px;color:#fff;font-weight:600}
+.bFl.ld{background:linear-gradient(90deg,var(--G),var(--GL))}
+.bFl.nr{background:linear-gradient(90deg,var(--R),var(--RL))}
+.feed{max-height:340px;overflow-y:auto}
+.fi{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid #F0EEEC}
+.fi:last-child{border-bottom:none}
+.fi .d{width:8px;height:8px;border-radius:50%;background:var(--OK);flex-shrink:0}
+.fi .tok{font-weight:600;font-size:14px;color:var(--R)}
+.fi .tm{font-size:12px;color:var(--T3);margin-left:auto}
+.empty{text-align:center;padding:40px;color:var(--T3);font-size:14px}
+.pbtn{background:var(--G);color:#fff;padding:8px 20px;border:none;border-radius:20px;font-family:var(--FB);font-size:13px;font-weight:600;cursor:pointer;float:right}
+@media print{.top,.pbtn,.reveal{display:none!important}.main{padding:10px}}
+@media(max-width:768px){.stats{grid-template-columns:repeat(2,1fr)}.panels{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<div class="top">
+  <h1>MBSV Election Dashboard</h1>
+  <div class="right">
+    <span class="st op" id="dSt">● VOTING OPEN</span>
+    <span class="live"><span class="dot"></span> Live — refreshes every 2s</span>
+  </div>
+</div>
+
+<div class="main">
+  <div class="big">
+    <div class="num" id="bigN">0</div>
+    <div class="lbl">Votes Cast</div>
+  </div>
+
+  <div class="stats">
+    <div class="scard"><div class="n c1" id="s1">0</div><div class="l">Total Votes</div></div>
+    <div class="scard"><div class="n c2" id="s2">0</div><div class="l">Tokens Generated</div></div>
+    <div class="scard"><div class="n c3" id="s3">0</div><div class="l">Tokens Used</div></div>
+    <div class="scard"><div class="n c4" id="s4">0</div><div class="l">Remaining</div></div>
+  </div>
+
+  <div class="panels">
+    <div class="panel">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <h3>Results</h3>
+        <button class="pbtn" onclick="window.print()">Print</button>
+      </div>
+      <div id="resHide">
+        <div class="hidden" id="resLock">
+          <div class="lock">🔒</div>
+          <p>Results hidden while voting is open.<br>Close election from booth admin to reveal.</p>
+          <button class="reveal" onclick="revealNow()">Reveal Now</button>
+        </div>
+      </div>
+      <div id="resShow" style="display:none"></div>
+    </div>
+
+    <div class="panel">
+      <h3>Live Activity</h3>
+      <div class="feed" id="feedBox">
+        <div class="empty">Waiting for first vote...</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* Dashboard reads from the SAME localStorage as the booth app.
+   Prefix: mbsv8_
+   Keys: tot, toks, ut, cands, votes, log, eo
+   
+   IMPORTANT: Both files must be opened in the SAME browser
+   on the SAME domain for localStorage to be shared.
+   On Vercel, both are on the same domain — works automatically.
+   Locally, open both files from the same folder in Chrome.
+*/
+
+var P = "mbsv8_";
+function ld(k) {
+  try { return JSON.parse(localStorage.getItem(P + k)); }
+  catch(e) { return null; }
+}
+
+var shown = false;
+var lastTot = 0;
+
+function refresh() {
+  var tot = ld("tot") || 0;
+  var toks = ld("toks") || [];
+  var ut = ld("ut") || [];
+  var cands = ld("cands") || [];
+  var votes = ld("votes") || {};
+  var log = ld("log") || [];
+  var eo = ld("eo") !== false;
+
+  // Big counter animation
+  var bigEl = document.getElementById("bigN");
+  if (tot !== lastTot) {
+    bigEl.style.transform = "scale(1.15)";
+    setTimeout(function() { bigEl.style.transform = "scale(1)"; }, 300);
+  }
+  bigEl.textContent = tot;
+  lastTot = tot;
+
+  // Stats
+  document.getElementById("s1").textContent = tot;
+  document.getElementById("s2").textContent = toks.length;
+  document.getElementById("s3").textContent = ut.length;
+  document.getElementById("s4").textContent = toks.length - ut.length;
+
+  // Election status
+  var st = document.getElementById("dSt");
+  st.className = "st " + (eo ? "op" : "cl");
+  st.textContent = (eo ? "\u25cf VOTING OPEN" : "\u25cf VOTING CLOSED");
+
+  // Auto-reveal when closed
+  if (!eo) shown = true;
+
+  // Results
+  if (shown) {
+    document.getElementById("resHide").style.display = "none";
+    var rv = document.getElementById("resShow");
+    rv.style.display = "block";
+    var sorted = cands.map(function(c) {
+      return { n: c.name, nu: c.num, vc: votes[c.id] || 0 };
+    }).sort(function(a, b) { return b.vc - a.vc; });
+    var mx = sorted.length > 0 ? Math.max(sorted[0].vc, 1) : 1;
+    var h = "";
+    if (!sorted.length) {
+      h = "No candidates.";
+    } else {
+      sorted.forEach(function(c, i) {
+        var pct = tot > 0 ? Math.round(c.vc / tot * 100) : 0;
+        var bw = tot > 0 ? Math.round(c.vc / mx * 100) : 0;
+        var isL = i === 0 && c.vc > 0;
+        h += '<div class="bRow"><div class="bHd"><b>' + (isL ? '\ud83d\udc51 ' : '') + '#' + c.nu + ' ' + c.n + '</b><span>' + c.vc + ' vote' + (c.vc !== 1 ? 's' : '') + ' (' + pct + '%)</span></div><div class="bTk"><div class="bFl ' + (isL ? 'ld' : 'nr') + '" style="width:' + bw + '%">' + (bw > 8 ? pct + '%' : '') + '</div></div></div>';
+      });
+    }
+    rv.innerHTML = h;
+  } else {
+    document.getElementById("resHide").style.display = "block";
+    document.getElementById("resShow").style.display = "none";
+  }
+
+  // Activity feed (secret ballot — token + time only)
+  var feed = document.getElementById("feedBox");
+  if (!log.length) {
+    feed.innerHTML = '<div class="empty">Waiting for first vote...</div>';
+    return;
+  }
+  var reversed = log.slice().reverse();
+  feed.innerHTML = reversed.map(function(e) {
+    return '<div class="fi"><div class="d"></div><span class="tok">' + e.tok + '</span><span class="tm">' + e.time + '</span></div>';
+  }).join("");
+}
+
+function revealNow() {
+  if (confirm("Reveal results while voting is still open?")) {
+    shown = true;
+    refresh();
+  }
+}
+
+// Initial + auto-refresh every 2 seconds
+refresh();
+setInterval(refresh, 2000);
+</script>
+</body>
+</html>
